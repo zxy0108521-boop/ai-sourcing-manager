@@ -11,12 +11,24 @@ export default {
         );
       }
 
-      if (!env.TMAPI_API_KEY) {
+      const apiKey = String(env.TMAPI_API_KEY || "")
+        .replace(/[\r\n]/g, "")
+        .trim();
+
+      if (!apiKey) {
         return Response.json(
-          { error: "TMAPI API 키가 등록되지 않았습니다." },
+          {
+            success: false,
+            error: "TMAPI_API_KEY가 등록되지 않았습니다."
+          },
           { status: 500 }
         );
       }
+
+      const headers = {
+        apikey: apiKey,
+        "Content-Type": "application/json"
+      };
 
       try {
         const body = await request.json();
@@ -36,10 +48,6 @@ export default {
         );
 
         const host = parsedUrl.hostname.toLowerCase();
-        const headers = {
-          apikey: env.TMAPI_API_KEY,
-          "Content-Type": "application/json"
-        };
 
         let result;
         let platform;
@@ -84,7 +92,7 @@ export default {
         ) {
           platform = "pinduoduo";
 
-          // 1. 공유 링크 분석
+          // 공유 링크 분석
           const parseResponse = await fetch(
             "https://api.tmapi.top/tools/parse/url",
             {
@@ -122,7 +130,7 @@ export default {
             }, { status: 422 });
           }
 
-          // 2. 상품 상세 조회
+          // 상품 상세 조회
           const detailUrl = new URL(
             "https://api.tmapi.top/pdd/item_detail"
           );
@@ -132,7 +140,7 @@ export default {
           const detailResponse = await fetch(detailUrl, {
             method: "GET",
             headers: {
-              apikey: env.TMAPI_API_KEY
+              apikey: apiKey
             }
           });
 
@@ -151,6 +159,7 @@ export default {
 
         else {
           return Response.json({
+            success: false,
             error: "현재 핀둬둬와 1688만 지원합니다."
           }, { status: 400 });
         }
