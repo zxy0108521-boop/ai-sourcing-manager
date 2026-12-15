@@ -1,179 +1,160 @@
-
 import React, { useState } from 'react';
-import {
-  Search, Languages, Calculator, FileImage,
-  TrendingUp, Package, ChevronRight, Globe,
-  ShoppingBag, Sparkles
-} from 'lucide-react';
-
-export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+function App() {
+  const [page, setPage] = useState('dashboard');
   const [productUrl, setProductUrl] = useState('');
   const [message, setMessage] = useState('');
   const [savedProducts, setSavedProducts] = useState([]);
-
-  const menu = [
-    { id: 'home', name: '대시보드', icon: ShoppingBag },
-    { id: 'search', name: '인기상품 발굴', icon: TrendingUp },
-    { id: 'translate', name: '상품 번역', icon: Languages },
-    { id: 'price', name: '판매가격 계산', icon: Calculator },
-    { id: 'detail', name: '상세페이지 제작', icon: FileImage },
-    { id: 'manage', name: '소싱 상품 관리', icon: Package }
+  const marketplaces = [
+    { name: '핀둬둬', domains: ['yangkeduo.com', 'pinduoduo.com'] },
+    { name: '1688', domains: ['1688.com'] },
+    { name: '타오바오', domains: ['taobao.com'] },
+    { name: '티몰', domains: ['tmall.com'] },
+    { name: '알리바바', domains: ['alibaba.com'] },
+    { name: '징둥', domains: ['jd.com', 'jd.hk'] }
   ];
-
   function analyzeProduct() {
-    const url = productUrl.trim();
-
-    if (!url) {
-      setMessage('1688 상품 링크를 먼저 입력해 주세요.');
+    const input = productUrl.trim();
+    if (!input) {
+      setMessage('상품 링크를 입력해 주세요.');
       return;
     }
-
-    if (!/^https?:\/\/.+/i.test(url) ||
-        !/1688\.com/i.test(url)) {
-      setMessage('올바른 1688 상품 링크를 입력해 주세요.');
+    let url;
+    try {
+      url = new URL(
+        input.startsWith('http') ? input : `https://${input}`
+      );
+    } catch {
+      setMessage('올바른 상품 링크를 입력해 주세요.');
       return;
     }
-
-    setSavedProducts(prev => {
-      if (prev.some(item => item.url === url)) return prev;
-      return [...prev, { url, date: new Date().toLocaleDateString('ko-KR') }];
-    });
-
-    setMessage('상품 링크가 저장됐어요. 실제 상품 정보 분석은 API 연결 후 사용할 수 있어요.');
+    const hostname = url.hostname.toLowerCase();
+    const marketplace = marketplaces.find(item =>
+      item.domains.some(domain =>
+        hostname === domain || hostname.endsWith('.' + domain)
+      )
+    );
+    if (!marketplace) {
+      setMessage('지원하지 않는 쇼핑몰 링크입니다.');
+      return;
+    }
+    const product = {
+      id: Date.now(),
+      name: marketplace.name + ' 상품',
+      platform: marketplace.name,
+      url: url.href,
+      date: new Date().toLocaleDateString('ko-KR')
+    };
+    setSavedProducts(prev => [product, ...prev]);
+    setMessage(
+      `${marketplace.name} 링크를 확인했어요. 상품 정보 자동 조회는 API 연결 후 이용할 수 있어요.`
+    );
+    setProductUrl('');
   }
-
   return (
     <div className="app">
       <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-icon"><Sparkles /></div>
-          <div>
-            <h2>AI 소싱 매니저</h2>
-            <span>OVERSEAS SOURCING</span>
-          </div>
-        </div>
-
-        <nav>
-          {menu.map(item => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                className={activeTab === item.id ? 'active' : ''}
-                onClick={() => {
-                  setActiveTab(item.id);
-                  setMessage('');
-                }}
-              >
-                <Icon size={19} />
-                {item.name}
-                <ChevronRight size={15} />
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-bottom">
-          <Globe size={17} /> 한국어 · KRW
-        </div>
+        <h2>AI SOURCING</h2>
+        <p>소싱 매니저</p>
+        <button onClick={() => setPage('dashboard')}>
+          대시보드
+        </button>
+        <button onClick={() => setPage('popular')}>
+          인기상품 발굴
+        </button>
+        <button onClick={() => setPage('translate')}>
+          상품 번역
+        </button>
+        <button onClick={() => setPage('price')}>
+          판매가격 계산
+        </button>
+        <button onClick={() => setPage('detail')}>
+          상세페이지 제작
+        </button>
+        <button onClick={() => setPage('manage')}>
+          소싱 상품 관리
+        </button>
       </aside>
-
       <main className="main">
-        <header>
-          <div>
-            <span className="eyebrow">SMART SOURCING ASSISTANT</span>
-            <h1>{menu.find(m => m.id === activeTab)?.name}</h1>
-          </div>
-          <div className="version">VERSION 1.1</div>
-        </header>
-
-        {activeTab === 'home' && (
+        {page === 'dashboard' && (
           <>
             <section className="welcome">
-              <span className="welcome-tag">AI PRODUCT ASSISTANT</span>
-              <h2>해외상품 소싱,<br />이제 AI와 함께 시작하세요.</h2>
-              <p>상품 발굴부터 번역, 가격 분석, 상세페이지까지 한곳에서.</p>
-
-              <div className="search-box">
-                <Search size={21} />
-                <input
-                  value={productUrl}
-                  onChange={e => {
-                    setProductUrl(e.target.value);
-                    setMessage('');
-                  }}
-                  placeholder="1688 상품 링크를 입력하세요"
-                />
-                <button onClick={analyzeProduct}>분석 시작</button>
-              </div>
-              {message && <p role="status">{message}</p>}
+              <h1>해외상품 소싱</h1>
+              <p>
+                중국 쇼핑몰 상품을 쉽고 편리하게 관리하세요.
+              </p>
             </section>
-
-            <h3 className="section-title">주요 기능</h3>
+            <section className="workspace">
+              <h2>상품 링크 분석</h2>
+              <p>
+                핀둬둬, 1688, 타오바오 등 상품 링크를 입력하세요.
+              </p>
+              <input
+                type="text"
+                value={productUrl}
+                onChange={e => setProductUrl(e.target.value)}
+                placeholder="중국 쇼핑몰 상품 링크 붙여넣기"
+              />
+              <button onClick={analyzeProduct}>
+                상품 링크 확인하기
+              </button>
+              {message && <p>{message}</p>}
+            </section>
             <section className="feature-grid">
-              {menu.slice(1).map(item => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    className="feature"
-                    key={item.id}
-                    onClick={() => setActiveTab(item.id)}
-                  >
-                    <div className="feature-icon"><Icon size={23} /></div>
-                    <strong>{item.name}</strong>
-                    <span>AI 도구 바로가기</span>
-                    <ChevronRight size={17} />
-                  </button>
-                );
-              })}
+              <div>
+                <h3>상품 발굴</h3>
+                <p>중국 인기상품 찾기</p>
+              </div>
+              <div>
+                <h3>상품 번역</h3>
+                <p>중국어 상품정보 한국어 번역</p>
+              </div>
+              <div>
+                <h3>가격 계산</h3>
+                <p>원가와 판매가격 계산</p>
+              </div>
+              <div>
+                <h3>상품 관리</h3>
+                <p>저장한 소싱 상품 관리</p>
+              </div>
             </section>
           </>
         )}
-
-        {activeTab !== 'home' && (
+        {page === 'manage' && (
           <section className="workspace">
-            <div className="workspace-icon">
-              {React.createElement(menu.find(m => m.id === activeTab).icon, { size: 32 })}
-            </div>
-            <h2>{menu.find(m => m.id === activeTab).name}</h2>
-
-            {activeTab === 'manage' ? (
-              <>
-                <p>저장한 소싱 상품 링크</p>
-                {savedProducts.length === 0 ? (
-                  <p>아직 저장된 상품이 없습니다.</p>
-                ) : (
-                  savedProducts.map((item, index) => (
-                    <div key={index}>
-                      <p>{item.url}</p>
-                      <small>저장일: {item.date}</small>
-                    </div>
-                  ))
-                )}
-              </>
+            <h1>소싱 상품 관리</h1>
+            {savedProducts.length === 0 ? (
+              <p>저장된 상품이 없습니다.</p>
             ) : (
-              <>
-                <p>이 기능은 다음 개발 단계에서 연결할 예정입니다.</p>
-                <div className="input-area">
-                  <label>상품 링크 또는 상품 정보</label>
-                  <input
-                    value={productUrl}
-                    onChange={e => setProductUrl(e.target.value)}
-                    placeholder="상품 주소를 입력하세요"
-                  />
-                  <button onClick={analyzeProduct}>
-                    <Sparkles size={17} /> 상품 링크 확인
-                  </button>
-                  {message && <p role="status">{message}</p>}
+              savedProducts.map(product => (
+                <div key={product.id}>
+                  <h3>{product.platform}</h3>
+                  <p>{product.name}</p>
+                  <p>{product.date}</p>
+                  <a
+                    href={product.url}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    상품 링크 열기
+                  </a>
                 </div>
-              </>
+              ))
             )}
           </section>
         )}
-
-        <footer>AI SOURCING MANAGER · 2026</footer>
+        {page !== 'dashboard' && page !== 'manage' && (
+          <section className="workspace">
+            <h1>
+              {page === 'popular' && '인기상품 발굴'}
+              {page === 'translate' && '상품 번역'}
+              {page === 'price' && '판매가격 계산'}
+              {page === 'detail' && '상세페이지 제작'}
+            </h1>
+            <p>기능을 준비하고 있어요.</p>
+          </section>
+        )}
       </main>
     </div>
   );
 }
+export default App;
