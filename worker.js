@@ -3,21 +3,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 상품 조회 API
-    if (url.pathname === "/api/pdd/item") {
-      if (request.method !== "GET") {
+    if (url.pathname === "/api/product") {
+      if (request.method !== "POST") {
         return Response.json(
-          { error: "GET 요청만 지원합니다." },
+          { error: "POST 요청만 가능합니다." },
           { status: 405 }
-        );
-      }
-
-      const itemId = url.searchParams.get("item_id");
-
-      if (!itemId || !/^\d+$/.test(itemId)) {
-        return Response.json(
-          { error: "올바른 상품 ID가 필요합니다." },
-          { status: 400 }
         );
       }
 
@@ -29,34 +19,157 @@ export default {
       }
 
       try {
-        const apiUrl = new URL(
-          "https://api.tmapi.top/pdd/item_detail"
+        const body = await request.json();
+        const productUrl = String(body.url || "").trim();
+
+        if (!productUrl) {
+          return Response.json(
+            { error: "상품 링크를 입력해 주세요." },
+            { status: 400 }
+          );
+        }
+
+        const parsedUrl = new URL(
+          productUrl.startsWith("http")
+            ? productUrl
+            : `https://${productUrl}`
         );
 
-        apiUrl.searchParams.set("item_id", itemId);
+        const host = parsedUrl.hostname.toLowerCase();
+        const headers = {
+          apikey: env.TMAPI_API_KEY,
+          "Content-Type": "application/json"
+        };
 
-        const response = await fetch(apiUrl, {
-          method: "GET",
-          headers: {
-            apikey: env.TMAPI_API_KEY
+        let result;
+        let platform;
+
+        // 1688 상품 조회
+        if (
+          host === "1688.com" ||
+          host.endsWith(".1688.com")
+        ) {
+          platform = "1688";
+
+          const response = await fetch(
+            "https://api.tmapi.top/1688/item_detail_by_url",
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                url: parsedUrl.href,
+                language: "ko"
+              })
+            }
+          );
+
+          result = await response.json();
+
+          if (!response.ok) {
+            return Response.json({
+              success: false,
+              platform,
+              stage: "detail",
+              result
+            }, { status: 502 });
           }
-        });
+        }
 
-        const result = await response.json();
+        // 핀둬둬 상품 조회
+        else if (
+          host === "yangkeduo.com" ||
+          host.endsWith(".yangkeduo.com") ||
+          host === "pinduoduo.com" ||
+          host.endsWith(".pinduoduo.com")
+        ) {
+          platform = "pinduoduo";
 
-        return Response.json(result, {
-          status: response.status
+          // 1. 공유 링크 분석
+          const parseResponse = await fetch(
+            "https://api.tmapi.top/tools/parse/url",
+            {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                url: parsedUrl.href
+              })
+            }
+          );
+
+          const parsed = await parseResponse.json();
+
+          if (!parseResponse.ok || parsed.code !== 200) {
+            return Response.json({
+              success: false,
+              platform,
+              stage: "parse",
+              result: parsed
+            }, { status: 502 });
+          }
+
+          const itemId = parsed.data?.id;
+          const parsedPlatform = String(
+            parsed.data?.plat || ""
+          ).toLowerCase();
+
+          if (!itemId || parsedPlatform !== "pinduoduo") {
+            return Response.json({
+              success: false,
+              platform,
+              stage: "parse",
+              message: "핀둬둬 상품 ID를 확인하지 못했습니다.",
+              result: parsed
+            }, { status: 422 });
+          }
+
+          // 2. 상품 상세 조회
+          const detailUrl = new URL(
+            "https://api.tmapi.top/pdd/item_detail"
+          );
+
+          detailUrl.searchParams.set("item_id", itemId);
+
+          const detailResponse = await fetch(detailUrl, {
+            method: "GET",
+            headers: {
+              apikey: env.TMAPI_API_KEY
+            }
+          });
+
+          result = await detailResponse.json();
+
+          if (!detailResponse.ok) {
+            return Response.json({
+              success: false,
+              platform,
+              itemId,
+              stage: "detail",
+              result
+            }, { status: 502 });
+          }
+        }
+
+        else {
+          return Response.json({
+            error: "현재 핀둬둬와 1688만 지원합니다."
+          }, { status: 400 });
+        }
+
+        return Response.json({
+          success: true,
+          platform,
+          product: result
         });
 
       } catch (error) {
-        return Response.json(
-          { error: "상품 조회 중 오류가 발생했습니다." },
-          { status: 502 }
-        );
+        return Response.json({
+          success: false,
+          error: "상품 조회 중 오류가 발생했습니다.",
+          message: String(error)
+        }, { status: 500 });
       }
     }
 
-    // 그 외 주소는 기존 웹사이트 표시
     return env.ASSETS.fetch(request);
   }
 };
