@@ -1,5 +1,6 @@
 
 import React, { useState } from 'react';
+import CostCalculator from './CostCalculator';
 
 function App() {
   const [page, setPage] = useState('dashboard');
@@ -27,9 +28,7 @@ function App() {
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          url: input
-        })
+        body: JSON.stringify({ url: input })
       });
 
       const data = await response.json();
@@ -75,24 +74,30 @@ function App() {
         <button onClick={() => setPage('dashboard')}>
           대시보드
         </button>
+
         <button onClick={() => setPage('popular')}>
           인기상품 발굴
         </button>
+
         <button onClick={() => setPage('translate')}>
           상품 번역
         </button>
+
         <button onClick={() => setPage('price')}>
           판매가격 계산
         </button>
+
         <button onClick={() => setPage('detail')}>
           상세페이지 제작
         </button>
+
         <button onClick={() => setPage('manage')}>
           소싱 상품 관리
         </button>
       </aside>
 
       <main className="main">
+
         {page === 'dashboard' && (
           <>
             <section className="welcome">
@@ -143,20 +148,33 @@ function App() {
                 <h3>상품 발굴</h3>
                 <p>중국 인기상품 찾기</p>
               </div>
+
               <div>
                 <h3>상품 번역</h3>
                 <p>중국어 상품정보 한국어 번역</p>
               </div>
+
               <div>
                 <h3>가격 계산</h3>
                 <p>원가와 판매가격 계산</p>
               </div>
+
               <div>
                 <h3>상품 관리</h3>
                 <p>저장한 소싱 상품 관리</p>
               </div>
             </section>
           </>
+        )}
+
+        {page === 'price' && (
+          <section className="workspace">
+            <h1>판매가격 및 원가 계산</h1>
+            <p>
+              중국 매입가격과 국제배송비를 계산하세요.
+            </p>
+            <CostCalculator />
+          </section>
         )}
 
         {page === 'manage' && (
@@ -183,17 +201,19 @@ function App() {
           </section>
         )}
 
-        {page !== 'dashboard' && page !== 'manage' && (
+        {page !== 'dashboard' &&
+         page !== 'manage' &&
+         page !== 'price' && (
           <section className="workspace">
             <h1>
               {page === 'popular' && '인기상품 발굴'}
               {page === 'translate' && '상품 번역'}
-              {page === 'price' && '판매가격 계산'}
               {page === 'detail' && '상세페이지 제작'}
             </h1>
             <p>기능을 준비하고 있어요.</p>
           </section>
         )}
+
       </main>
     </div>
   );
