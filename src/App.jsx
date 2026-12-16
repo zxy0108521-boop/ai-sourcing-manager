@@ -1,6 +1,7 @@
 
 import React, { useState } from 'react';
 import CostCalculator from './CostCalculator';
+import ProductCompare from './ProductCompare';
 
 function App() {
   const [page, setPage] = useState('dashboard');
@@ -87,6 +88,10 @@ function App() {
           판매가격 계산
         </button>
 
+        <button onClick={() => setPage('compare')}>
+          상품 비교
+        </button>
+
         <button onClick={() => setPage('detail')}>
           상세페이지 제작
         </button>
@@ -160,6 +165,11 @@ function App() {
               </div>
 
               <div>
+                <h3>상품 비교</h3>
+                <p>여러 상품의 수익성 비교</p>
+              </div>
+
+              <div>
                 <h3>상품 관리</h3>
                 <p>저장한 소싱 상품 관리</p>
               </div>
@@ -170,10 +180,13 @@ function App() {
         {page === 'price' && (
           <section className="workspace">
             <h1>판매가격 및 원가 계산</h1>
-            <p>
-              중국 매입가격과 국제배송비를 계산하세요.
-            </p>
             <CostCalculator />
+          </section>
+        )}
+
+        {page === 'compare' && (
+          <section className="workspace">
+            <ProductCompare />
           </section>
         )}
 
@@ -203,7 +216,8 @@ function App() {
 
         {page !== 'dashboard' &&
          page !== 'manage' &&
-         page !== 'price' && (
+         page !== 'price' &&
+         page !== 'compare' && (
           <section className="workspace">
             <h1>
               {page === 'popular' && '인기상품 발굴'}
